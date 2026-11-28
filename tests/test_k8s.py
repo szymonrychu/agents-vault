@@ -14,6 +14,8 @@ from agents_vault.k8s import (
     write_secret,
 )
 
+pytestmark = pytest.mark.critical
+
 canary = secrets.token_hex(16)
 ENTRY = UUID("12345678-1234-5678-1234-567812345678")
 

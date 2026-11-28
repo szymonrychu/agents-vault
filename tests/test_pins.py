@@ -5,6 +5,8 @@ import pytest
 from agents_vault.db import entries as entries_repo
 from agents_vault.db import pins as pins_repo
 
+pytestmark = pytest.mark.critical
+
 
 async def _entry(pool, name="A key"):
     entry_id = uuid.uuid4()

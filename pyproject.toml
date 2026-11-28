@@ -40,7 +40,14 @@ packages = ["src/agents_vault"]
 pythonpath = ["src", "tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-q"
+addopts = "-q --strict-markers"
+markers = [
+    "unit: fast tests with no external service",
+    "integration: tests that need an external service such as Postgres",
+    "e2e: end-to-end tests across services",
+    "live: tests that need a live environment",
+    "critical: fast lane guarding user-visible flows, data integrity and security",
+]
 
 [tool.ruff]
 line-length = 100
@@ -48,3 +55,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+extend-select = ["C90", "PLR0911", "PLR0912", "PLR0915", "RET", "ERA"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10

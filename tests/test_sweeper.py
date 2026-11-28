@@ -13,6 +13,8 @@ from pydantic import SecretStr
 from agents_vault import store, sweeper
 from agents_vault.k8s import secret_name
 
+pytestmark = pytest.mark.critical
+
 NS = "agents"
 
 

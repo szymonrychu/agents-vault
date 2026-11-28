@@ -28,6 +28,8 @@ from agents_vault.api.app import PREFIX, create_web_app
 from agents_vault.k8s import KubeError, secret_name
 from agents_vault.settings import Settings
 
+pytestmark = pytest.mark.critical
+
 CANARY = f"CANARY-{secrets.token_hex(16)}"
 E = f"{PREFIX}/entries"
 P = f"{PREFIX}/pins"
@@ -201,7 +203,7 @@ def settings(db_url: str) -> Settings:
     )
 
 
-async def test_canary_through_the_whole_life(
+async def test_canary_through_the_whole_life(  # noqa: PLR0915
     pool, settings, web_client, service_client, fake_orch, kube, caplog, monkeypatch
 ):
     """Needs Postgres (CI). One canary value through every path that handles a value."""

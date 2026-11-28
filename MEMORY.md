@@ -2,6 +2,13 @@
 
 Lessons that outlive a session. Newest first.
 
+## 2026-11-28 - S-99 tests, markers and complexity lint
+
+- Markers unit, integration, e2e, live, critical registered with `--strict-markers`; critical (file-level `pytestmark`) marks canary, migrations, pins, k8s Secret writes, sweeper and the service listener API. `mise run test:critical` and the CI job `test-critical` run it.
+- ruff gained C90, PLR0911/0912/0915, RET, ERA (max-complexity 10); baseline of 3 noqa lines (`_mapped`, `rotate_entry`, the canary life test), added with `--add-noqa` restricted to the complexity codes.
+- Deleted as config/structure/duplicate (B3): test_settings, test_readme_api, test_chart (chart render), test_next_version and most of test_ci_workflow (the chart-version.sh script test stays). `test:chart` and its CI step removed; `lint:chart` stays.
+- The release job calls the `next-version` console script of agents-common v0.23.0 through pipx; `scripts/next_version.py` is gone (output checked identical before deleting).
+
 ## 2026-11-08 - multi-env entries (0.2.0, T-72 addendum)
 
 - Entry model fixed by the user: free-text name (trimmed, 1..120, unique case-insensitively among live entries via `entries_live_name` on `lower(name)`), description, labels and an ordered set of 1..20 envs. Each env is protected (value only in the version's Secret, data key = env name) or readable (`entry_envs.value`, at most 4096 bytes, shown in web and service views). Env names may repeat across entries (two `GITHUB_TOKEN` entries for two orgs).

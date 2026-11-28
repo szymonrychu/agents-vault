@@ -307,7 +307,7 @@ async def create_entry(
     return entry_id
 
 
-async def rotate_entry(
+async def rotate_entry(  # noqa: C901, PLR0912
     pool: AsyncConnectionPool,
     kube: KubeApi,
     namespace: str,
