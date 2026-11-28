@@ -4,6 +4,8 @@ import psycopg
 import pytest
 from agents_common.db.migrate import run_migrations
 
+pytestmark = pytest.mark.critical
+
 PACKAGE = "agents_vault"
 
 

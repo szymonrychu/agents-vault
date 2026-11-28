@@ -11,6 +11,8 @@ from agents_vault.api.app import PREFIX, create_service_app, create_web_app
 from agents_vault.k8s import secret_name
 from agents_vault.settings import Settings
 
+pytestmark = pytest.mark.critical
+
 canary = secrets.token_hex(16)
 E = f"{PREFIX}/entries"
 P = f"{PREFIX}/pins"
