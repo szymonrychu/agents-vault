@@ -40,7 +40,7 @@ router = APIRouter()
 
 
 @contextmanager
-def _mapped() -> Iterator[None]:
+def _mapped() -> Iterator[None]:  # noqa: C901
     """Store errors as API errors. Messages are fixed text, env names or label text, never a
     value."""
     try:

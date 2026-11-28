@@ -38,4 +38,3 @@ def test_chart_version_script(script_tree: Path, args: list[str], code: int, out
     assert r.stdout.strip() == out
     if code == 2:
         assert r.stdout == ""
-
