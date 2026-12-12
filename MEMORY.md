@@ -2,6 +2,11 @@
 
 Lessons that outlive a session. Newest first.
 
+## 2026-12-12 - op-env export script (S-363)
+
+- `scripts/op-env-to-vault.sh`: the vault entry name is the grouping key and each env is exported under its op-env name (owner decision, overriding a mapping onto existing env names).
+- The API cannot add or remove envs of an existing entry (PUT value needs exactly the protected set, PATCH sets readable values only), so an entry whose env set differs from the map is skipped and reported.
+
 ## 2026-11-28 - S-99 tests, markers and complexity lint
 
 - Markers unit, integration, e2e, live, critical registered with `--strict-markers`; critical (file-level `pytestmark`) marks canary, migrations, pins, k8s Secret writes, sweeper and the service listener API. `mise run test:critical` and the CI job `test-critical` run it.
