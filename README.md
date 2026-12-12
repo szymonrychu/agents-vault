@@ -33,6 +33,8 @@ Run from this directory with mise:
 - `skipped <entry>: env set differs (...)`: the existing entry's env names or protected flags differ from the map. The API cannot add or remove envs of an entry, so fix it by hand (or delete and re-run to recreate).
 - `failed <entry>: HTTP <code> [<error code>]`: the call failed; the script carries on and exits 1.
 
+Every run rotates each matched entry that has protected envs (a new version; pinned sessions see `behind_count`), since the vault never returns protected values to compare, and replaces the existing entry description with the op-env one.
+
 ## Commands
 
 The `vault` entry point (`uv run vault <command>`):

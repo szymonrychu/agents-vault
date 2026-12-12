@@ -2,6 +2,11 @@
 
 Lessons that outlive a session. Newest first.
 
+## 2026-12-12 - op-env export script (S-363)
+
+- `scripts/op-env-to-vault.sh`: the vault entry name is the grouping key and each env is exported under its op-env name (owner decision, overriding a mapping onto existing env names).
+- The API cannot add or remove envs of an existing entry (PUT value needs exactly the protected set, PATCH sets readable values only), so an entry whose env set differs from the map is skipped and reported.
+
 ## 2026-11-28 - S-99 tests, markers and complexity lint
 
 - Markers unit, integration, e2e, live, critical registered with `--strict-markers`; critical (file-level `pytestmark`) marks canary, migrations, pins, k8s Secret writes, sweeper and the service listener API. `mise run test:critical` and the CI job `test-critical` run it.
@@ -95,7 +100,3 @@ Lessons that outlive a session. Newest first.
 - A session assigned to several projects (home plus extra projects) is a full member of each, vault included. `_preset_labels` no longer refuses a second `project:` label: the orchestrator sends one `project:<slug>` per project of the scope and `labels_match` (set intersection) already answers "entry project in scope". No new field: the old one-project body is simply the one-item case, so the orchestrator in production keeps working unchanged and no shim is needed. The total stays capped at 20 labels by `normalize_labels`.
 - Entries are unchanged: the vault does not force one `project:` label per entry (it never did); invariant 7 now speaks of one owning project per secret as the rule for users, while the widening of a session's scope is granted only by a user-approved proposal in the orchestrator, not decided here.
 - Pins stay immutable per session: a project added to a running session widens what a new session (or a restart) may pin, never the pins of the running pod.
-
-## 2026-12-12 op-env export script (S-363)
-- `scripts/op-env-to-vault.sh`: the vault entry name is the grouping key and each env is exported under its op-env name (owner decision, overriding a mapping onto existing env names).
-- The API cannot add or remove envs of an existing entry (PUT value needs exactly the protected set, PATCH sets readable values only), so an entry whose env set differs from the map is skipped and reported.

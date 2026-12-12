@@ -1,4 +1,4 @@
-# op-env -> agents-vault export map, read by op-env-to-vault.sh.
+# op-env to agents-vault export map, read by op-env-to-vault.sh.
 # Columns (TAB-separated): entry<TAB>env<TAB>protected(yes|no)<TAB>description
 # entry is the vault entry name (the grouping key); env is the op-env variable name,
 # exported under the same name. Names only, never values.

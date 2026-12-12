@@ -45,12 +45,14 @@ fi
 
 # api METHOD PATH: request body (if any) on stdin; prints the HTTP status, response in $tmp/resp.
 api() {
-  if [ "$1" = GET ] || [ "$1" = DELETE ]; then
-    curl -sS -o "$tmp/resp" -w '%{http_code}' -X "$1" "$base$2" || echo 000
+  local code
+  if [ "$1" = GET ]; then
+    code="$(curl -sS -o "$tmp/resp" -w '%{http_code}' "$base$2" || true)"
   else
-    curl -sS -o "$tmp/resp" -w '%{http_code}' -X "$1" --data @- \
-      -H 'Content-Type: application/json' "$base$2" || echo 000
+    code="$(curl -sS -o "$tmp/resp" -w '%{http_code}' -X "$1" --data @- \
+      -H 'Content-Type: application/json' "$base$2" || true)"
   fi
+  echo "${code:-000}"
 }
 
 failed=0
@@ -69,6 +71,11 @@ cp "$tmp/resp" "$tmp/entries.json"
 grep -v -e '^#' -e '^[[:space:]]*$' "$map" >"$tmp/map.tsv" || true
 cut -f1 "$tmp/map.tsv" | awk '!seen[$0]++' >"$tmp/entries.txt"
 
+# values true|false: env->value map of the protected (or readable) rows of $rows, on stdout.
+values() {
+  jq --argjson p "$1" 'map(select(.protected == $p) | {key: .env, value: $ENV[.env]}) | from_entries' <<<"$rows"
+}
+
 # bash 3.2 (macOS) safe: no mapfile; fd 3 so curl/jq stdin stays free.
 while IFS= read -r entry <&3; do
   rows="$(jq -Rn --arg e "$entry" '[inputs | split("\t") | select(.[0] == $e)
@@ -78,39 +85,34 @@ while IFS= read -r entry <&3; do
   if [ -n "$missing" ]; then echo "skipped $entry: missing $missing"; continue; fi
 
   id="$(jq -r --arg e "$entry" 'first(.[] | select(.name == $e) | .id) // empty' "$tmp/entries.json")"
+  desc="$(jq -r '"Exported from op-env (1Password). " + (map("\(.env): \(.desc); ") | add)' <<<"$rows")"
 
   if [ -z "$id" ]; then
     if [ "$dry_run" = 1 ]; then echo "would create $entry"; continue; fi
-    status="$(jq -n --arg name "$entry" --argjson rows "$rows" '{
-      name: $name, labels: ["op-env"],
-      description: ("Exported from op-env (1Password). " + ($rows | map("\(.env): \(.desc); ") | add)),
+    status="$(jq -n --arg name "$entry" --arg desc "$desc" --argjson rows "$rows" '{
+      name: $name, labels: ["op-env"], description: $desc,
       envs: ($rows | map({env, protected, value: $ENV[.env]}))}' | api POST /entries)"
     if [ "$status" = 201 ]; then echo "created $entry"; else fail "$entry" "$status"; fi
     continue
   fi
 
-  diff="$(jq -r --arg id "$id" --argjson rows "$rows" '
+  envdiff="$(jq -r --arg id "$id" --argjson rows "$rows" '
     ($rows | map("\(.env)\(if .protected then "(protected)" else "" end)")) as $m
     | (first(.[] | select(.id == $id)).envs
        | map("\(.env)\(if .protected then "(protected)" else "" end)")) as $v
     | if ($m | sort) == ($v | sort) then empty
       else "only in map: \($m - $v | join(" ")); only in vault: \($v - $m | join(" "))" end
   ' "$tmp/entries.json")"
-  if [ -n "$diff" ]; then echo "skipped $entry: env set differs ($diff)"; continue; fi
+  if [ -n "$envdiff" ]; then echo "skipped $entry: env set differs ($envdiff)"; continue; fi
 
   if [ "$dry_run" = 1 ]; then echo "would update $entry"; continue; fi
-  ok=1
   if jq -e 'any(.protected)' <<<"$rows" >/dev/null; then
-    status="$(jq -n --argjson rows "$rows" '{values: ($rows | map(select(.protected)
-      | {key: .env, value: $ENV[.env]}) | from_entries)}' | api PUT "/entries/$id/value")"
-    [ "$status" = 200 ] || { fail "$entry" "$status"; ok=0; }
+    status="$(values true | jq '{values: .}' | api PUT "/entries/$id/value")"
+    [ "$status" = 200 ] || { fail "$entry" "$status"; continue; }
   fi
-  if [ "$ok" = 1 ] && jq -e 'any(.protected | not)' <<<"$rows" >/dev/null; then
-    status="$(jq -n --argjson rows "$rows" '{envs: ($rows | map(select(.protected | not)
-      | {key: .env, value: $ENV[.env]}) | from_entries)}' | api PATCH "/entries/$id")"
-    [ "$status" = 200 ] || { fail "$entry" "$status"; ok=0; }
-  fi
-  if [ "$ok" = 1 ]; then echo "updated $entry"; fi
+  status="$(values false | jq --arg desc "$desc" \
+    '{description: $desc} + (if length > 0 then {envs: .} else {} end)' | api PATCH "/entries/$id")"
+  if [ "$status" = 200 ]; then echo "updated $entry"; else fail "$entry" "$status"; fi
 done 3<"$tmp/entries.txt"
 
 exit "$failed"
