@@ -21,6 +21,18 @@ Run from this directory with mise:
 - `mise run lint` - ruff check and format check
 - `mise run fmt` - ruff format
 
+## Scripts
+
+`scripts/op-env-to-vault.sh [--dry-run] [--map FILE]` exports the op-env variables into vault entries, using the web API. Run it on the Mac after `op_env_dotfile -t all` has loaded the variables; needs bash, curl and jq, plus kubectl unless `VAULT_URL` is set (it then port-forwards `svc/agents-vault-web` in `agents` itself). Run with `--dry-run` first.
+
+`scripts/op-env-map.tsv` maps each variable (exported under its own name) to an entry name, the grouping key, with a protected flag and a description. Values travel from the environment through jq to curl stdin, never in argv or output. One line per entry:
+
+- `created <entry>` / `would create <entry>`: the entry did not exist and was created (labels `op-env`).
+- `updated <entry>` / `would update <entry>`: protected envs rotated (a new version) and readable envs set in place.
+- `skipped <entry>: missing VARS`: a mapped variable is unset or empty; nothing written.
+- `skipped <entry>: env set differs (...)`: the existing entry's env names or protected flags differ from the map. The API cannot add or remove envs of an entry, so fix it by hand (or delete and re-run to recreate).
+- `failed <entry>: HTTP <code> [<error code>]`: the call failed; the script carries on and exits 1.
+
 ## Commands
 
 The `vault` entry point (`uv run vault <command>`):
